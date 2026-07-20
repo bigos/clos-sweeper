@@ -116,6 +116,7 @@
                 (lambda (app)
                   (let ((window (gtk4:make-application-window :application app)))
                     (setf
+                     (gtk4:window-handle-menubar-accel-p window) nil
                      (gtk4:application-menubar app) (menu-bar-menu app)
                      (gtk4:application-window-show-menubar-p window) T)
 
