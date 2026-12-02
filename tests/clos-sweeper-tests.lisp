@@ -101,6 +101,3 @@
     (is (equalp (selection *model*) "You won!!!")))
 
   (simulate-draw-func (width *model*) (height *model*)))
-```[cite: 2, 4, 6, 9]
-
-Would you like to move on to cleaning up `src/clos-sweeper.lisp`, `src/gtk4.lisp`, and `src/type-checking.lisp` next?

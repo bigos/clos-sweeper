@@ -26,19 +26,29 @@
         do (gtk4:window-close aw)))
 
 ;; ============================= key event translation =========================
+(cffi:defcfun ("gdk_keyval_to_unicode" %gdk-keyval-to-unicode) :uint32
+  (keyval :uint))
+
+(cffi:defcfun ("gdk_keyval_name" %gdk-keyval-name) :string
+  (keyval :uint))
+
+(defparameter +gdk-key-backspace+ #xff08)
+(defparameter +gdk-key-escape+    #xff1b)
+(defparameter +gdk-key-delete+    #xffff)
+
 (defun translate-key-args (args)
   (destructuring-bind (keyval keycode keymods) args
     (list
      (format nil "~A"
-             (let ((unicode (gdk:keyval-to-unicode keyval)))
+             (let ((unicode (%gdk-keyval-to-unicode keyval)))
                (if (or (zerop unicode)
                        (member keyval
-                               (list gdk:+key-escape+
-                                     gdk:+key-backspace+
-                                     gdk:+key-delete+)))
+                               (list +gdk-key-escape+
+                                     +gdk-key-backspace+
+                                     +gdk-key-delete+)))
                    ""
                    (code-char unicode))))
-     (gdk:keyval-name keyval)
+     (or (%gdk-keyval-name keyval) "")
      keycode
      (remove-if (lambda (m) (member m '(:num-lock)))
                 (loop
@@ -133,4 +143,4 @@
 
                     (format t "actions defined for app ~A~%"  (gio:action-group-list-actions app))
 
-                    (gtk:window-present window)))))
+                    (gtk4:window-present window)))))
