@@ -10,6 +10,8 @@
                "defclass-std"
                "cffi"
                "cl-gtk4"
+               "cl-gdk4"
+               "cl-glib"
                "cl-cairo2")
   :build-operation program-op
   :build-pathname "clos-sweeper"
