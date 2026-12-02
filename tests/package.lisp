@@ -1,5 +1,5 @@
 (defpackage #:clos-sweeper-test
   (:use #:cl
-        #:fiveam
-        #:clos-sweeper)
+        #:clos-sweeper
+        #:fiveam)
   (:export #:clos-sweeper-suite))
