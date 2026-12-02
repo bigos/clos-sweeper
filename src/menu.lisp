@@ -3,6 +3,15 @@
 ;; ================================= MENU ======================================
 ;; https://docs.gtk.org/gio/ctor.MenuItem.new_section.html ; ===================
 
+(defun app-action-name (action-name)
+  (format nil "app.~A" action-name))
+
+(defun register-menu-action (app action disabled connect-fn)
+  (when disabled (setf (gio:simple-action-enabled-p action) nil))
+  (gio:action-map-add-action app action)
+  (funcall connect-fn action)
+  (gobj:object-unref action))
+
 (defun prepare-radio-action (app action-name default)
   (let ((action
           (gio:make-stateful-simple-action :name action-name
@@ -10,28 +19,28 @@
                                                             :type-string "s")
                                            :state (glib:make-string-variant
                                                    :string default))))
-    (gio:action-map-add-action app action)
-    (gtk4:connect action "activate"
-                  (lambda (event parameter)
-                    (declare (ignore event))
-                    (gio:action-change-state action parameter)
-
-                    (apply 'de-menu-radio (list action-name
-                                                (glib:variant-string
-                                                 (gio:action-state action))))))
-    (gobj:object-unref action)))
+    (register-menu-action
+     app action nil
+     (lambda (act)
+       (gtk4:connect act "activate"
+                     (lambda (event parameter)
+                       (declare (ignore event))
+                       (gio:action-change-state act parameter)
+                       (de-menu-radio action-name
+                                      (glib:variant-string
+                                       (gio:action-state act)))))))))
 
 (defun prepare-item-radio (app menu label action-name string)
   (declare (ignore app))
 
   (format t "preparing radio item ~S~%" (list label action-name string))
 
-  (let ((item (gio:make-menu-item :model menu
+  (let ((detailed (app-action-name action-name))
+        (item (gio:make-menu-item :model menu
                                   :label label
-                                  :detailed-action (format nil "app.~A" action-name))))
+                                  :detailed-action (app-action-name action-name))))
     (setf (gio:menu-item-action-and-target-value item)
-          (list (format nil  "app.~A" action-name) (glib:make-string-variant
-                                       :string string)))
+          (list detailed (glib:make-string-variant :string string)))
     item))
 
 (defun prepare-item-bool (app menu label action-name default &key (disabled nil))
@@ -39,46 +48,41 @@
                                                  :parameter-type nil
                                                  :state (glib:make-boolean-variant
                                                          :value default))))
-    (when disabled (setf (gio:simple-action-enabled-p action) nil))
-    (gio:action-map-add-action app action)
+    (register-menu-action
+     app action disabled
+     (lambda (act)
+       (gtk:connect act "activate"
+                    (lambda (event parameter)
+                      (declare (ignore event parameter))
+                      (let ((next-state (zerop (glib:variant-hash (gio:action-state act)))))
+                        (gio:action-change-state act
+                                                 (glib:make-boolean-variant
+                                                  :value next-state))
+                        (de-menu-bool action-name next-state))))))
 
-    (gtk:connect action "activate"
-                 (lambda (event parameter)
-                   (declare (ignore event parameter))
-                   (gio:action-change-state action (glib:make-boolean-variant
-                                                    :value (if (zerop (glib:variant-hash (gio:action-state action)))
-                                                               T
-                                                               nil)))
-                   (apply 'de-menu-bool
-                          (list action-name
-                                (glib:variant-hash (gio:action-state action))))))
-    (gobj:object-unref action))
-
-  (gio:make-menu-item :model menu
-                      :label label
-                      :detailed-action (format nil  "app.~A" action-name)))
+    (gio:make-menu-item :model menu
+                        :label label
+                        :detailed-action (app-action-name action-name))))
 
 (defun prepare-item-simple (app menu label action-name &key (disabled nil))
   (let ((action (gio:make-simple-action :name action-name
                                         :parameter-type nil)))
-    (when disabled (setf (gio:simple-action-enabled-p action) nil))
-    (gio:action-map-add-action app action)
+    (register-menu-action
+     app action disabled
+     (lambda (act)
+       (gtk4:connect act "activate"
+                     (lambda (event parameter)
+                       (declare (ignore event parameter))
+                       (de-menu-simple action-name)))))
 
-    (gtk4:connect action "activate"
-                  (lambda (event parameter)
-                    (declare (ignore event parameter))
-
-                    (apply 'de-menu-simple (list action-name))))
-    (gobj:object-unref action))
-
-  (gio:make-menu-item :model menu
-                      :label label
-                      :detailed-action (format nil  "app.~A" action-name)))
+    (gio:make-menu-item :model menu
+                        :label label
+                        :detailed-action (app-action-name action-name))))
 
 (defun prepare-section (label section)
   (gio:make-section-menu-item
    :label label
-   :section  section))
+   :section section))
 
 (defun prepare-submenu (label &rest submenu-items)
   (list :submenu label
@@ -131,12 +135,6 @@
         (prepare-item-simple app menu "Quit" "quit"))))
      (prepare-submenu
       "Help"
-      ;; for now I plan to have only the About menu item
-      ;; (prepare-section
-      ;;  nil
-      ;;  (build-items
-      ;;   (prepare-item-simple app menu "Help" "help")
-      ;;   (prepare-item-simple app menu "Tutorial" "tutorial" :disabled T)))
       (prepare-section
        nil
        (build-items
