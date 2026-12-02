@@ -26,28 +26,26 @@
   (init-model)
   (let ((b (build-grid)))
     (is (not (null b)))
-    (is (type-of b) 'grid)
+    (is (typep b 'grid))
     (is (= (* 8 8) (length (children b)))))
   (let ((b (build-grid 8)))
     (is (not (null b)))
-    (is (type-of b) 'grid)
+    (is (typep b 'grid))
     (is (= (* 8 8) (length (children b)))))
 
   (signals error (build-grid 15))
 
   (let ((b (build-grid 16)))
     (is (not (null b)))
-    (is (type-of b) 'grid)
+    (is (typep b 'grid))
     (is (= (* 16 16) (length (children b)))))
 
   (signals error (build-grid 17))
 
   (let ((b (build-grid 32)))
     (is (not (null b)))
-    (is (type-of b) 'grid)
-    (is (= (* 32 32) (length (children b)))))
-
-  (signals error (build-grid 15)))
+    (is (typep b 'grid))
+    (is (= (* 32 32) (length (children b))))))
 
 
 (test grid-clicking
@@ -58,7 +56,7 @@
 
   (let ((b (build-grid)))
     (is (not (null b)))
-    (is (type-of b) 'grid)
+    (is (typep b 'grid))
     (is (= (* 8 8) (length (children b)))))
 
   (de-enter 0 0)
