@@ -1,18 +1,16 @@
 ;;;; clos-sweeper.asd
 
-(asdf:defsystem #:clos-sweeper
+(asdf:defsystem "clos-sweeper"
   :description "Clos-sweeper is a simple mine sweeper game"
   :author "ruby.object@googlemail.com"
-  :homepage "https://github.com/bigos/clos-sweeper"
-  :license "Public Domain"
+  :homepage "https://github.com"
+  :license "Unlicense"
   :version "0.0.1"
-  :depends-on (#:alexandria
-               #:serapeum
-               #:defclass-std
-               #:cl-gtk4
-               #:cl-gdk4
-               #:cl-glib
-               #:cl-cairo2)
+  :depends-on ("alexandria"
+               "defclass-std"
+               "cffi"
+               "cl-gtk4"
+               "cl-cairo2")
   :build-operation program-op
   :build-pathname "clos-sweeper"
   :entry-point "clos-sweeper:main"
@@ -26,16 +24,19 @@
                (:file "gui-drawing")
                (:file "menu")
                (:file "gtk4")
-               (:file "clos-sweeper")))
+               (:file "clos-sweeper"))
+  :in-order-to ((test-op (test-op "clos-sweeper/tests"))))
 
-(asdf:defsystem #:clos-sweeper/tests
-  :depends-on (#:clos-sweeper
-               #:fiveam)
+(asdf:defsystem "clos-sweeper/tests"
+  :depends-on ("clos-sweeper"
+               "fiveam"
+               "serapeum")
   :pathname "tests/"
+  :serial t
   :components ((:file "package")
                (:file "clos-sweeper-tests"))
   :perform (test-op (o c)
              (uiop:symbol-call :fiveam :run!
-                              (uiop:find-symbol*
-                               :clos-sweeper-suite
-                               :clos-sweeper-test))))
+                               (uiop:find-symbol*
+                                :clos-sweeper-suite
+                                :clos-sweeper-test))))
