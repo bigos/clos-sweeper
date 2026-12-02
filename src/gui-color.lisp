@@ -43,7 +43,7 @@
                   (cffi:mem-aref rgba :float 1)
                   (cffi:mem-aref rgba :float 2)
                   (cffi:mem-aref rgba :float 3))))
-    (sb-int:undefined-alien-function-error ()
+    (sb-kernel:undefined-alien-function-error ()
       nil)))
 
 (defun %parse-color-rgba (color)
