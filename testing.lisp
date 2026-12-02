@@ -5,12 +5,13 @@
 (defun testing ()
   (format t "running testing~%")
 
-  (when(uiop:os-windows-p)
+  (when (uiop:os-windows-p)
     (push #p"c:/Users/jacek/Programming/Lisp/clos-sweeper/" asdf:*central-registry*))
   (ql:quickload :clos-sweeper)
   (ql:quickload :clos-sweeper/tests)
-  (asdf:test-system :clos-sweeper)
 
-  (sb-ext:exit))
+  (let ((result (asdf:test-system :clos-sweeper)))
+    (format t "~&test-system result: ~S~%" result)
+    (sb-ext:exit :code (if (fiveam:results-status result) 0 1))))
 
 (testing)
