@@ -39,7 +39,7 @@
   :components ((:file "package")
                (:file "clos-sweeper-tests"))
   :perform (test-op (o c)
-             (uiop:symbol-call :fiveam :run!
-                               (uiop:find-symbol*
-                                :clos-sweeper-suite
-                                :clos-sweeper-test))))
+                    (unless (uiop:symbol-call :fiveam :run!
+                                              (uiop:find-symbol* :clos-sweeper-suite
+                                                                 :clos-sweeper-test))
+                      (error "clos-sweeper tests failed"))))
