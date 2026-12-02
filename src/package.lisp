@@ -6,9 +6,9 @@
   (:export :main))
 
 (defpackage #:gui-color
-  (:use #:cl)
+  (:use #:cl #:cffi #:cairo)
   (:export
+   *rgba-cache*
    clear-rgba-cache
    rgba-for-color
-   set-rgba
-   ))
+   set-rgba))

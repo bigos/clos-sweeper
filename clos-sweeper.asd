@@ -23,6 +23,7 @@
                (:file "type-checking")
                (:file "classes")
                (:file "events")
+               (:file "gui-color")
                (:file "gui-drawing")
                (:file "menu")
                (:file "gtk4")
