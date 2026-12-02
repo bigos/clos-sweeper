@@ -3,7 +3,7 @@
 (asdf:defsystem "clos-sweeper"
   :description "Clos-sweeper is a simple mine sweeper game"
   :author "ruby.object@googlemail.com"
-  :homepage "https://github.com"
+  :homepage "https://github.com/bigos/clos-sweeper"
   :license "Unlicense"
   :version "0.0.1"
   :depends-on ("alexandria"
