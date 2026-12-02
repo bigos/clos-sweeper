@@ -201,10 +201,12 @@
   (loop for c in (children box) do (render c)))
 
 (defmethod resize-grid ((grid grid))
-  (let* ((minsize (min (width *model*) (height *model*)))
+  (let* ((w (model-dimension #'width))
+         (h (model-dimension #'height))
+         (minsize (min w h))
          (dist (* 0.90 (/ minsize (grid-size grid))))
          (tile-size (* 0.75 dist))
-         (vertical-center (/ (width *model*) 2))
+         (vertical-center (/ w 2))
          (offset-x (- vertical-center (* (/ (grid-size grid) 2) dist)))
          (offset-y 25))
     (loop for r from 0 below (grid-size grid) do
