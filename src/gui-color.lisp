@@ -6,10 +6,25 @@
   (rgba :pointer)
   (spec :string))
 
+(defparameter *fallback-named-colors*
+  '(("green" . #x008000)
+    ("olive" . #x808000)))
+
 (defparameter *rgba-cache* (make-hash-table :test #'equal))
 
 (defun clear-rgba-cache ()
   (clrhash *rgba-cache*))
+
+(defun %rgb24->rgba-values (rgb24)
+  (let ((r (/ (float (ldb (byte 8 16) rgb24) 1.0f0) 255.0f0))
+        (g (/ (float (ldb (byte 8 8)  rgb24) 1.0f0) 255.0f0))
+        (b (/ (float (ldb (byte 8 0)  rgb24) 1.0f0) 255.0f0)))
+    (values r g b 1.0f0)))
+
+(defun %parse-fallback-named-rgba (trimmed)
+  (let ((entry (assoc trimmed *fallback-named-colors* :test #'string-equal)))
+    (when entry
+      (%rgb24->rgba-values (cdr entry)))))
 
 (defun %parse-hex-byte (str start)
   (let ((val (parse-integer str :start start :end (+ start 2) :radix 16 :junk-allowed nil)))
@@ -52,6 +67,7 @@
     (let ((trimmed (string-trim '(#\Space #\Tab #\Newline #\Return) color)))
       (when (> (length trimmed) 0)
         (or (%parse-gdk-rgba trimmed)
+            (%parse-fallback-named-rgba trimmed)
             (%parse-hex-rgba trimmed))))))
 
 (defun color-to-rgba (color)
