@@ -1,13 +1,7 @@
 (in-package #:clos-sweeper)
 
-(defun color-to-rgba (color)
-  (gui-color::set-rgba color))
-
 (defun set-rgba (color)
-  (let ((parsed-color (color-to-rgba color)))
-    (if (first parsed-color)
-        (apply #'cairo:set-source-rgba (rest parsed-color))
-        (error "~S is not a valid color" color))))
+  (gui-color:set-rgba color))
 
 ;;; drawing callback ===========================================================
 (cffi:defcallback %draw-func :void ((area :pointer)
