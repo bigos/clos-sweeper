@@ -24,6 +24,7 @@
           (list valid-color red green blue alpha))))))
 
 (defun rgba-for-color (color)
+  ;; TODO color must be a string
   (multiple-value-bind (cached presentp)
       (gethash color *rgba-cache*)
     (if presentp

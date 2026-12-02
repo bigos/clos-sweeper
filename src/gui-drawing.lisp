@@ -1,7 +1,8 @@
 (in-package #:clos-sweeper)
 
 (defun set-rgba (color)
-  (gui-color:set-rgba color))
+  (let ((parsed-color (gui-color:rgba-for-color color)))
+    (apply #'cairo:set-source-rgba  parsed-color)))
 
 ;;; drawing callback ===========================================================
 (cffi:defcallback %draw-func :void ((area :pointer)

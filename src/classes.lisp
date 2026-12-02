@@ -151,15 +151,14 @@
 (defmethod render ((box box))
   ;; https://drafts.csswg.org/css-color/#named-colors
   (set-rgba
-   (gui-color:rgba-for-color
-    (if (null (state box))
-        "olive"
-        (ecase (state box)
-          (:empty         "green")
-          (:covered-mine  "olive")
-          (:flagged-mine  "pink")
-          (:flagged-empty "purple")
-          (:exploded-mine "orangered")))))
+   (if (null (state box))
+       "olive"
+       (ecase (state box)
+         (:empty         "green")
+         (:covered-mine  "olive")
+         (:flagged-mine  "pink")
+         (:flagged-empty "purple")
+         (:exploded-mine "orangered"))))
   (fill-and-stroke-box box)
 
   ;; TODO add numbers 1-8 for neighbouring mines on empty boxes
