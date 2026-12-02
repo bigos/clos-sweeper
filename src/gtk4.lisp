@@ -1,6 +1,5 @@
 (in-package #:clos-sweeper)
 
-
 ;; =========================== dialogs =========================================
 (defun present-about-dialog ()
   (let ((dialog (about-dialog)))
@@ -51,13 +50,18 @@
                     collect modname)))))
 
 ;; ============================ events =========================================
+(defun connect-controller (widget controller signal-handlers)
+  (gtk4:widget-add-controller widget controller)
+  (dolist (handler signal-handlers)
+    (gtk4:connect controller (car handler) (cdr handler))))
+
 (defun window-events (window)
-  (let ((key-controller (gtk4:make-event-controller-key)))
-    (gtk4:widget-add-controller window key-controller)
-    (gtk4:connect key-controller "key-pressed"
-                  (lambda (e &rest args)
-                    (declare (ignore e))
-                    (apply #'de-key-pressed (funcall #'translate-key-args args)))))
+  (connect-controller window
+                      (gtk4:make-event-controller-key)
+                      (list (cons "key-pressed"
+                                  (lambda (e &rest args)
+                                    (declare (ignore e))
+                                    (apply #'de-key-pressed (funcall #'translate-key-args args))))))
 
   (glib:timeout-add 1000
                     (lambda (&rest args)
@@ -71,20 +75,15 @@
                                    glib:+source-continue+)))
 
 (defun canvas-events (canvas)
-  (let ((motion-controller (gtk4:make-event-controller-motion)))
-    (gtk4:widget-add-controller canvas motion-controller)
+  (connect-controller canvas
+                      (gtk4:make-event-controller-motion)
+                      (list (cons "motion" (lambda (e &rest args) (declare (ignore e)) (apply #'de-motion args)))
+                            (cons "enter"  (lambda (e &rest args) (declare (ignore e)) (apply #'de-enter args)))
+                            (cons "leave"  (lambda (e &rest args) (declare (ignore e)) (apply #'de-leave args)))))
 
-    (gtk4:connect motion-controller "motion"
-                  (lambda (e &rest args) (declare (ignore e)) (apply #'de-motion args)))
-    (gtk4:connect motion-controller "enter"
-                  (lambda (e &rest args) (declare (ignore e)) (apply #'de-enter args)))
-    (gtk4:connect motion-controller "leave"
-                  (lambda (e &rest args) (declare (ignore e)) (apply #'de-leave args))))
-
-  (let ((scroll-controller (gtk4:make-event-controller-scroll :flags gtk4:+event-controller-scroll-flags-vertical+)))
-    (gtk4:widget-add-controller canvas scroll-controller)
-    (gtk4:connect scroll-controller "scroll"
-                  (lambda (e &rest args) (declare (ignore e)) (apply #'de-scroll args))))
+  (connect-controller canvas
+                      (gtk4:make-event-controller-scroll :flags gtk4:+event-controller-scroll-flags-vertical+)
+                      (list (cons "scroll" (lambda (e &rest args) (declare (ignore e)) (apply #'de-scroll args)))))
 
   (let ((gesture-click-controller (gtk4:make-gesture-click))
         (click-fn (lambda (event args click-de-fn)
@@ -94,15 +93,12 @@
                                                 (nth 2 args)))))))
     ;; make gesture click listen to other mouse buttons as well
     (setf (gtk4:gesture-single-button gesture-click-controller) 0)
-    (gtk4:widget-add-controller canvas gesture-click-controller)
+    (connect-controller canvas
+                        gesture-click-controller
+                        (list (cons "pressed"  (lambda (event &rest args) (apply click-fn (list event args #'de-pressed))))
+                              (cons "released" (lambda (event &rest args) (apply click-fn (list event args #'de-released)))))))
 
-    (gtk4:connect gesture-click-controller "pressed"
-                  (lambda (event &rest args) (apply click-fn (list event args #'de-pressed))))
-    (gtk4:connect gesture-click-controller "released"
-                  (lambda (event &rest args) (apply click-fn (list event args #'de-released)))))
-
-
-  ;; for some reason resize signal does not work without  notify
+  ;; for some reason resize signal does not work without notify
   (gtk4:connect canvas "notify" (lambda (widget &rest args)
                                   (format t "~&>>>>>>>>>>>>>>>>>>>>>>>> notifying ~S ~S~%" widget args)))
 
@@ -115,14 +111,11 @@
   (gtk4:connect app "activate"
                 (lambda (app)
                   (let ((window (gtk4:make-application-window :application app)))
-                    (setf
-                     (gtk4:window-handle-menubar-accel-p window) nil
-                     (gtk4:application-menubar app) (menu-bar-menu app)
-                     (gtk4:application-window-show-menubar-p window) T)
-
-                    (setf
-                     (gtk4:window-title window) "CLOS Sweeper"
-                     (gtk4:window-default-size window) (list 400 400))
+                    (setf (gtk4:window-handle-menubar-accel-p window) nil
+                          (gtk4:application-menubar app) (menu-bar-menu app)
+                          (gtk4:application-window-show-menubar-p window) T
+                          (gtk4:window-title window) "CLOS Sweeper"
+                          (gtk4:window-default-size window) (list 400 400))
 
                     (let ((box (gtk4:make-box :orientation gtk4:+orientation-vertical+
                                               :spacing 0)))
