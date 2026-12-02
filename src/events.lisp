@@ -24,7 +24,7 @@
         (incf motion-count)
         (setf motion-count 0))
 
-    (unless (member event  '(:motion :timeout))
+    (unless (member event '(:motion :timeout))
       (format t "~&processing event ~S ~S ~S~%" event (first args) (rest args)))
     ;; like in Elm runtime calling the update
     (ecase event
@@ -41,22 +41,22 @@
                       ((string= (first args) "dark-mode")
                        (setf (dark-mode *model*) (eq (cadr args) 1))
                        (warn "set dark mode to ~A" (dark-mode *model*))))))
-      (:menu-radio  (progn
-                      (setf (selection *model*) (format nil "~S" args))
-                      (cond
-                        ((string= (first args) "new-game-size")
-                         (setf
-                          (grid *model*)
-                          (build-grid
-                           (cond ((string= (cadr args) "SMALL")  8)
-                                 ((string= (cadr args) "MEDIUM") 16)
-                                 ((string= (cadr args) "LARGE")  32)
-                                 (T
-                                  (warn "Unexpected size ~A, defaulting to SMALL"
-                                        (cadr args))
-                                  8))))
+      (:menu-radio (progn
+                     (setf (selection *model*) (format nil "~S" args))
+                     (cond
+                       ((string= (first args) "new-game-size")
+                        (setf
+                         (grid *model*)
+                         (build-grid
+                          (cond ((string= (cadr args) "SMALL")  8)
+                                ((string= (cadr args) "MEDIUM") 16)
+                                ((string= (cadr args) "LARGE")  32)
+                                (T
+                                 (warn "Unexpected size ~A, defaulting to SMALL"
+                                       (cadr args))
+                                 8))))
 
-                         (process-event :resize (width *model*) (height *model*))))))
+                        (process-event :resize (width *model*) (height *model*))))))
       (:motion (set-mouse *model* args))
       (:enter  (set-mouse *model* args))
       (:leave  (set-mouse *model* args))
@@ -65,8 +65,9 @@
                        (setf (button-1 *model*) T)
                        (process-pressed-1)))
                   (2 (setf (button-2 *model*) T))
-                  (3 (progn (setf (button-3 *model*) T)
-                            (process-pressed-3)))))
+                  (3 (progn
+                       (setf (button-3 *model*) T)
+                       (process-pressed-3)))))
       (:released (ecase (first args)
                    (1 (setf (button-1 *model*) nil))
                    (2 (setf (button-2 *model*) nil))
@@ -74,65 +75,51 @@
       (:scroll )
       (:key-pressed )
       (:resize (progn
-                 (setf (width  *model*) (first  args)
+                 (setf (width  *model*) (first args)
                        (height *model*) (second args))
                  (resize-grid (grid *model*))))
-      (:timeout)
-      )
-
-    ;; inspired by Gtk4, think of separate from update layout phase
-    ;; https://docs.gtk.org/gtk4/drawing-model.html
-    ;; geometry changes calculated
-
+      (:timeout))
 
     ;; like in Elm runtime calling the view
     (if *canvas*
         (gtk4:widget-queue-draw *canvas*)
-        (simulate-draw-func (or (width *model*)  800)
+        (simulate-draw-func (or (width *model*) 800)
                             (or (height *model*) 600)))))
 
+(defun box-under-mouse ()
+  (find-if #'mouse-over-p (children (grid *model*))))
+
 (defun mine-stats ()
-  (let ((covered-mines (length (loop for c in (children (grid *model*))
-                                     when (member (state c) '(:covered-mine))
-                                       collect c))))
+  (let ((covered-mines 0)
+        (exploded-mines 0))
+    (loop for c in (children (grid *model*)) do
+      (case (state c)
+        (:covered-mine  (incf covered-mines))
+        (:exploded-mine (incf exploded-mines))))
     (setf (selection *model*)
           (cond
-            ((not (zerop (length (loop for c in (children (grid *model*))
-                                       when (member (state c) '(:exploded-mine))
-                                         collect c)) ))
-             (format nil "You lost!!!"))
-            ((zerop covered-mines)
-             (format nil "You won!!!"))
-                (T
-                 (format nil "Uncover ~A mines more" covered-mines))))))
+            ((plusp exploded-mines) "You lost!!!")
+            ((zerop covered-mines)  "You won!!!")
+            (T (format nil "Uncover ~A mines more" covered-mines))))))
 
 (defun process-pressed-1 ()
-  (let ((box-under-mouse
-          (first
-           (remove-if-not
-            (lambda (c) (mouse-over-p c))
-            (children (grid *model*))))))
-    (when box-under-mouse
-      (cond ((null (state box-under-mouse))
-             (setf (state box-under-mouse) :empty))
-            ((eq :covered-mine (state box-under-mouse))
-             (setf (state box-under-mouse) :exploded-mine)))))
+  (let ((box (box-under-mouse)))
+    (when box
+      (cond ((null (state box))
+             (setf (state box) :empty))
+            ((eq :covered-mine (state box))
+             (setf (state box) :exploded-mine)))))
   (mine-stats))
 
 (defun process-pressed-3 ()
-  (let ((box-under-mouse
-          (first
-           (remove-if-not
-            (lambda (c) (mouse-over-p c))
-            (children (grid *model*))))))
-    (when box-under-mouse
-      (cond ((null (state box-under-mouse))
-             (setf (state box-under-mouse) :flagged-empty))
-            ((eq :covered-mine (state box-under-mouse))
-             (setf (state box-under-mouse) :flagged-mine))
-
-            ((eq :flagged-empty (state box-under-mouse))
-             (setf (state box-under-mouse) nil))
-            ((eq :flagged-mine (state box-under-mouse))
-             (setf (state box-under-mouse) :covered-mine)))))
+  (let ((box (box-under-mouse)))
+    (when box
+      (cond ((null (state box))
+             (setf (state box) :flagged-empty))
+            ((eq :covered-mine (state box))
+             (setf (state box) :flagged-mine))
+            ((eq :flagged-empty (state box))
+             (setf (state box) nil))
+            ((eq :flagged-mine (state box))
+             (setf (state box) :covered-mine)))))
   (mine-stats))
