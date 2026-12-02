@@ -2,9 +2,7 @@
   (:use #:cl
         #:fiveam
         #:clos-sweeper)
-  (:export #:run!
-           #:run-all-tests
-           #:clos-sweeper-suite)
+  (:export #:clos-sweeper-suite)
   (:import-from #:clos-sweeper
    :*model*
    :build-grid
