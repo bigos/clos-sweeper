@@ -36,7 +36,7 @@
         (parse-error () nil)))))
 
 (defun %parse-gdk-rgba (trimmed)
-  (cffi:with-foreign-object (rgba '(:float 4))
+  (cffi:with-foreign-object (rgba :float 4)
     (when (%gdk-rgba-parse rgba trimmed)
       (values (cffi:mem-aref rgba :float 0)
               (cffi:mem-aref rgba :float 1)
