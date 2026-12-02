@@ -4,7 +4,7 @@
 
 (setf fiveam:*on-error* (if T
                             :backtrace
-                            :debug))
+                            :debug)) ; for debugging
 
 (def-suite clos-sweeper-suite
   :description "suite to hold other suites and tests")
