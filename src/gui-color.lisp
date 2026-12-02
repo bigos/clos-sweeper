@@ -19,7 +19,6 @@
                                   :class (gir:nget gdk::*ns* "RGBA")
                                   :this rgba)))
       (let ((valid-color (gdk:rgba-parse pointer color)))
-        (warn "valid color ~s for ~s" valid-color color)
         (cffi:with-foreign-slots ((red green blue alpha) rgba (:struct gdk-rgba))
           (list valid-color red green blue alpha))))))
 
