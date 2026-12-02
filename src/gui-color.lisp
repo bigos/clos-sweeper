@@ -36,22 +36,23 @@
         (parse-error () nil)))))
 
 (defun %parse-gdk-rgba (trimmed)
-  (cffi:with-foreign-object (rgba :float 4)
-    (when (%gdk-rgba-parse rgba trimmed)
-      (values (cffi:mem-aref rgba :float 0)
-              (cffi:mem-aref rgba :float 1)
-              (cffi:mem-aref rgba :float 2)
-              (cffi:mem-aref rgba :float 3)))))
+  (handler-case
+      (cffi:with-foreign-object (rgba :float 4)
+        (when (%gdk-rgba-parse rgba trimmed)
+          (values (cffi:mem-aref rgba :float 0)
+                  (cffi:mem-aref rgba :float 1)
+                  (cffi:mem-aref rgba :float 2)
+                  (cffi:mem-aref rgba :float 3))))
+    (sb-int:undefined-alien-function-error ()
+      nil)))
 
 (defun %parse-color-rgba (color)
   "Return (values red green blue alpha) as single-floats in [0.0, 1.0], or NIL if invalid."
   (when (stringp color)
     (let ((trimmed (string-trim '(#\Space #\Tab #\Newline #\Return) color)))
       (when (> (length trimmed) 0)
-        (multiple-value-bind (r g b a) (%parse-gdk-rgba trimmed)
-          (if r
-              (values r g b a)
-              (%parse-hex-rgba trimmed)))))))
+        (or (%parse-gdk-rgba trimmed)
+            (%parse-hex-rgba trimmed))))))
 
 (defun color-to-rgba (color)
   "Return a list (valid-p red green blue alpha) for COLOR."
