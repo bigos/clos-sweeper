@@ -21,8 +21,7 @@
   (signals division-by-zero (/ 3 0)))
 
 (test grid-building
-  "test building grid without the arguments"
-  ;; we need to init model for the global *model* variable
+  "test building grid with default and explicit sizes"
   (init-model)
   (let ((b (build-grid)))
     (is (not (null b)))
@@ -47,10 +46,8 @@
     (is (typep b 'grid))
     (is (= (* 32 32) (length (children b))))))
 
-
 (test grid-clicking
-  "test building grid without the arguments"
-  ;; we need to init model for the global *model* variable
+  "test uncovering empty cells, flagging mines, winning, and drawing"
   (init-model)
   (de-resize 400 415)
 
@@ -67,28 +64,29 @@
         (empty-ones   (serapeum:filter (lambda (c) (null (state c))) (children (grid *model*))))
         (hidden-mines (serapeum:filter (lambda (c) (eq (state c) :covered-mine)) (children (grid *model*)))))
     (is (= 64 (+ (length empty-ones) (length hidden-mines))))
+    (is (= 16 (length hidden-mines)))
 
     (apply #'de-motion (middle (first empty-ones)))
     (is (equalp (selection *model*) "start uncovering mines"))
     (is (eq (state (first empty-ones)) nil))
-    (apply #'de-pressed  (cons lmb  (middle (first empty-ones))))
-    (apply #'de-released (cons lmb  (middle (first empty-ones))))
+    (apply #'de-pressed  (cons lmb (middle (first empty-ones))))
+    (apply #'de-released (cons lmb (middle (first empty-ones))))
     (is (eq (state (first empty-ones)) :empty))
     (is (equalp (selection *model*) "Uncover 16 mines more"))
 
     (apply #'de-motion (middle (first hidden-mines)))
     (is (equalp (selection *model*) "Uncover 16 mines more"))
     (is (eq (state (first hidden-mines)) :covered-mine))
-    (apply #'de-pressed  (cons rmb  (middle (first hidden-mines))))
-    (apply #'de-released (cons rmb  (middle (first hidden-mines))))
+    (apply #'de-pressed  (cons rmb (middle (first hidden-mines))))
+    (apply #'de-released (cons rmb (middle (first hidden-mines))))
     (is (eq (state (first hidden-mines)) :flagged-mine))
     (is (equalp (selection *model*) "Uncover 15 mines more"))
 
     (loop for c in (rest empty-ones) do
       (apply #'de-motion (middle c))
       (is (eq (state c) nil))
-      (apply #'de-pressed  (cons lmb  (middle c)))
-      (apply #'de-released (cons lmb  (middle c)))
+      (apply #'de-pressed  (cons lmb (middle c)))
+      (apply #'de-released (cons lmb (middle c)))
       (is (eq (state c) :empty)))
 
     (is (equalp (selection *model*) "Uncover 15 mines more"))
@@ -96,10 +94,13 @@
     (loop for c in (rest hidden-mines) do
       (apply #'de-motion (middle c))
       (is (eq (state c) :covered-mine))
-      (apply #'de-pressed  (cons rmb  (middle c)))
-      (apply #'de-released (cons rmb  (middle c)))
+      (apply #'de-pressed  (cons rmb (middle c)))
+      (apply #'de-released (cons rmb (middle c)))
       (is (eq (state c) :flagged-mine)))
 
     (is (equalp (selection *model*) "You won!!!")))
 
   (simulate-draw-func (width *model*) (height *model*)))
+```[cite: 2, 4, 6, 9]
+
+Would you like to move on to cleaning up `src/clos-sweeper.lisp`, `src/gtk4.lisp`, and `src/type-checking.lisp` next?
