@@ -2,9 +2,9 @@
 
 (in-package #:clos-sweeper-test)
 
-(if T
-    (setf fiveam:*on-error* :debug)
-    (setf fiveam:*on-error* :backtrace))
+(setf fiveam:*on-error* (if T
+                            :backtrace
+                            :debug))
 
 (def-suite clos-sweeper-suite
   :description "suite to hold other suites and tests")
