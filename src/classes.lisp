@@ -19,11 +19,11 @@
   (:metaclass checked-class))
 
 (defun init-model (&optional (width 400) (height 420) (grid-size 8))
-  (declare (ignore grid-size))
   (setf *model* (make-instance 'model
                                :selection "start uncovering mines"
                                :width width
-                               :height height))
+                               :height height
+                               :grid (build-grid grid-size)))
   *model*)
 
 (defclass/std box (rel)
