@@ -108,10 +108,6 @@
                         (list (cons "pressed"  (lambda (event &rest args) (apply click-fn (list event args #'de-pressed))))
                               (cons "released" (lambda (event &rest args) (apply click-fn (list event args #'de-released)))))))
 
-  ;; for some reason resize signal does not work without notify
-  (gtk4:connect canvas "notify" (lambda (widget &rest args)
-                                  (format t "~&>>>>>>>>>>>>>>>>>>>>>>>> notifying ~S ~S~%" widget args)))
-
   (gtk4:connect canvas "resize" (lambda (widget &rest args)
                                   (declare (ignore widget))
                                   (de-resize (nth 0 args) (nth 1 args)))))
