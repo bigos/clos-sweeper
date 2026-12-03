@@ -145,8 +145,10 @@
   (cairo:stroke-preserve)
   (cairo:fill-path))
 
+(defun mine-p (box)
+  (member (state box) '(:covered-mine :flagged-mine :exploded-mine)))
+
 (defmethod neighbours ((box box))
-  ;; still includes oneself
   (let* ((current-row    (second (id box)))
          (current-column (third (id box)))
          (neighbour-rows    (loop for cr in '(-1 0 1) collect (+ current-row cr)))
@@ -154,9 +156,14 @@
     (loop for c in (children (parent box))
           for row = (second (id c))
           for col = (third (id c))
-          when (and (member row neighbour-rows)
+          when (and (not (eq c box))
+                    (member row neighbour-rows)
                     (member col neighbour-columns))
             collect c)))
+
+(defun adjacent-mine-count (box)
+  (count-if #'mine-p (neighbours box)))
+
 
 (defmethod render ((box box))
   ;; https://drafts.csswg.org/css-color/#named-colors
