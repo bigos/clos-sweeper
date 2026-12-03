@@ -89,24 +89,34 @@
 (defun box-under-mouse ()
   (find-if #'mouse-over-p (children (grid *model*))))
 
+(defun reveal-empty-box (box)
+  (when (and box (null (state box)))
+    (setf (state box) :empty)
+    (when (zerop (adjacent-mine-count box))
+      (dolist (n (neighbours box))
+        (when (null (state n))
+          (reveal-empty-box n))))))
+
 (defun mine-stats ()
   (let ((covered-mines 0)
-        (exploded-mines 0))
+        (exploded-mines 0)
+        (unrevealed-safe 0))
     (loop for c in (children (grid *model*)) do
       (case (state c)
         (:covered-mine  (incf covered-mines))
-        (:exploded-mine (incf exploded-mines))))
+        (:exploded-mine (incf exploded-mines))
+        ((nil :flagged-empty) (incf unrevealed-safe))))
     (setf (selection *model*)
           (cond
             ((plusp exploded-mines) "You lost!!!")
-            ((zerop covered-mines)  "You won!!!")
+            ((and (zerop covered-mines) (zerop unrevealed-safe)) "You won!!!")
             (T (format nil "Uncover ~A mines more" covered-mines))))))
 
 (defun process-pressed-1 ()
   (let ((box (box-under-mouse)))
     (when box
       (cond ((null (state box))
-             (setf (state box) :empty))
+             (reveal-empty-box box))
             ((eq :covered-mine (state box))
              (setf (state box) :exploded-mine)))))
   (mine-stats))

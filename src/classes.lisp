@@ -164,7 +164,6 @@
 (defun adjacent-mine-count (box)
   (count-if #'mine-p (neighbours box)))
 
-
 (defmethod render ((box box))
   ;; https://drafts.csswg.org/css-color/#named-colors
   (set-rgba
@@ -179,11 +178,7 @@
   (fill-and-stroke-box box)
 
   ;; TODO add numbers 1-8 for neighbouring mines on empty boxes
-  (let ((cnt (format nil "~A" (length
-                               (loop for n in (neighbours box)
-                                     when (member (state n)
-                                                  '(:covered-mine :flagged-mine))
-                                       collect n)))))
+  (let ((cnt (format nil "~A" (adjacent-mine-count box))))
     (when (and (eq (state box) :empty)
                (not (string= cnt "0")))
       (cairo:select-font-face "Ubuntu Mono" :normal :bold)
