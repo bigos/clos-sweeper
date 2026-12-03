@@ -1,9 +1,5 @@
 (in-package #:clos-sweeper)
 
-(defun set-rgba (color)
-  (let ((parsed-color (gui-color:rgba-for-color color)))
-    (apply #'cairo:set-source-rgba  parsed-color)))
-
 ;;; drawing callback ===========================================================
 (cffi:defcallback %draw-func :void ((area :pointer)
                                     (cr :pointer)
@@ -34,11 +30,19 @@
                                         (uiop:temporary-directory)
                                         (get-internal-run-time)))))
 
+(defun draw-mono-text (text x y font-size &key (rgb '(0 0 0)))
+  (cairo:select-font-face "Ubuntu Mono" :normal :bold)
+  (cairo:set-font-size font-size)
+  (apply #'cairo:set-source-rgb rgb)
+  (cairo:move-to x y)
+  (cairo:show-text text))
+
 ;;; ============================ view ==========================================
 (defun draw-objects (w h)               ; view
-  (let ((status-text (format nil "~A" (selection *model*)))
-        (bottom-text (format nil "mouse: ~Sx~S, canvas: ~Ax~A"
-                             (mouse-x *model*) (mouse-y *model*) w h)))
+  (let* ((status-text (format nil "~A" (selection *model*)))
+         (bottom-text (format nil "mouse: ~Sx~S, canvas: ~Ax~A"
+                              (mouse-x *model*) (mouse-y *model*) w h))
+         (fg-rgb (if (dark-mode *model*) '(1 1 1) '(0 0 0))))
     (if (dark-mode *model*)
         (cairo:set-source-rgb 0.1 0.1 0.1)
         (cairo:set-source-rgb 1 1 1))
@@ -46,20 +50,18 @@
 
     (render (grid *model*))
 
+    (draw-mono-text status-text 6 15 20 :rgb fg-rgb)
+
     (cairo:select-font-face "Ubuntu Mono" :normal :bold)
     (cairo:set-font-size 20)
-    (if (dark-mode *model*)
-        (cairo:set-source-rgb 1 1 1)
-        (cairo:set-source-rgb 0 0 0))
-    (cairo:move-to 6 15)
-    (cairo:show-text status-text)
-
     (multiple-value-bind (xp yp width height)
         (cairo:text-extents bottom-text)
       (declare (ignore xp yp))
-      (cairo:move-to (- w (* 1.01 width))
-                     (- h (* 0.3 height)))
-      (cairo:show-text bottom-text))
+      (draw-mono-text bottom-text
+                     (- w (* 1.01 width))
+                     (- h (* 0.3 height))
+                     20
+                     :rgb fg-rgb))
 
     ;; circle at mouse coordinates
     (when (and (null *canvas*)
@@ -70,6 +72,6 @@
                  10.0 0 (* 2.0 pi))
       (cairo:set-source-rgba 1 1 0.2 0.4)
       (cairo:fill-preserve)
-      (set-rgba "green")
+      (gui-color:set-rgba "green")
       (cairo:set-line-width 0.5)
       (cairo:stroke))))

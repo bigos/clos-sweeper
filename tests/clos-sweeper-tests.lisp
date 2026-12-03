@@ -37,6 +37,12 @@
     (is (typep b 'grid))
     (is (= (* 32 32) (length (children b))))))
 
+(defun cleanup-simulated-drawings ()
+  (let ((pattern (merge-pathnames "cairo-simulate-drawing*.png"
+                                  (uiop:temporary-directory))))
+    (dolist (path (directory pattern))
+      (ignore-errors (delete-file path)))))
+
 (test grid-clicking
   "test uncovering empty cells (including flood-fill), flagging mines, winning, and drawing"
   (init-model)
@@ -87,7 +93,8 @@
 
     (is (equalp (selection *model*) "You won!!!")))
 
-  (simulate-draw-func (width *model*) (height *model*)))
+  (simulate-draw-func (width *model*) (height *model*))
+  (cleanup-simulated-drawings))
 
 (test mine-explosion
   "test uncovering a mine sets state to :exploded-mine and status to You lost!!!"
