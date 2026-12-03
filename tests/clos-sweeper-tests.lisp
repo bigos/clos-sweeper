@@ -92,3 +92,75 @@
     (is (equalp (selection *model*) "You won!!!")))
 
   (simulate-draw-func (width *model*) (height *model*)))
+
+(test mine-explosion
+  "test uncovering a mine sets state to :exploded-mine and status to You lost!!!"
+  (init-model)
+  (let ((mine (find-if (lambda (c) (eq (state c) :covered-mine))
+                       (children (grid *model*)))))
+    (is (not (null mine)))
+    (apply #'de-pressed (cons 1 (middle mine)))
+    (apply #'de-released (cons 1 (middle mine)))
+    (is (eq (state mine) :exploded-mine))
+    (is (equalp (selection *model*) "You lost!!!"))))
+
+(test flag-toggling
+  "test toggling flags on and off for empty and mine cells"
+  (init-model)
+  (let ((empty-cell (find-if (lambda (c) (null (state c)))
+                             (children (grid *model*))))
+        (mine-cell  (find-if (lambda (c) (eq (state c) :covered-mine))
+                             (children (grid *model*)))))
+    (is (not (null empty-cell)))
+    (is (not (null mine-cell)))
+
+    ;; Empty cell: nil -> :flagged-empty -> nil
+    (apply #'de-pressed (cons 3 (middle empty-cell)))
+    (is (eq (state empty-cell) :flagged-empty))
+    (apply #'de-pressed (cons 3 (middle empty-cell)))
+    (is (null (state empty-cell)))
+
+    ;; Mine cell: :covered-mine -> :flagged-mine -> :covered-mine
+    (apply #'de-pressed (cons 3 (middle mine-cell)))
+    (is (eq (state mine-cell) :flagged-mine))
+    (apply #'de-pressed (cons 3 (middle mine-cell)))
+    (is (eq (state mine-cell) :covered-mine))))
+
+(test resize-and-mouse-leave
+  "test resizing model/grid and clearing mouse coordinates on leave"
+  (init-model 400 420 8)
+  (de-enter 120 140)
+  (is (= 120 (mouse-x *model*)))
+  (is (= 140 (mouse-y *model*)))
+
+  (de-leave)
+  (is (null (mouse-x *model*)))
+  (is (null (mouse-y *model*)))
+
+  (de-resize 640 480)
+  (is (= 640 (width *model*)))
+  (is (= 480 (height *model*)))
+  (is (= 8 (grid-size (grid *model*)))))
+
+(test menu-actions
+  "test dark-mode bool menu and new-game-size radio menu"
+  (init-model)
+  (is (null (dark-mode *model*)))
+
+  (de-menu-bool "dark-mode" 1)
+  (is (eq T (dark-mode *model*)))
+
+  (de-menu-bool "dark-mode" 0)
+  (is (null (dark-mode *model*)))
+
+  (de-menu-radio "new-game-size" "MEDIUM")
+  (is (= 16 (grid-size (grid *model*))))
+  (is (= (* 16 16) (length (children (grid *model*)))))
+
+  (de-menu-radio "new-game-size" "LARGE")
+  (is (= 32 (grid-size (grid *model*))))
+  (is (= (* 32 32) (length (children (grid *model*)))))
+
+  (de-menu-radio "new-game-size" "SMALL")
+  (is (= 8 (grid-size (grid *model*))))
+  (is (= (* 8 8) (length (children (grid *model*))))))
