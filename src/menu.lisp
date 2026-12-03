@@ -59,7 +59,7 @@
                               (next-int (if next-bool 1 0)))
                          (gio:action-change-state act
                                                   (glib:make-boolean-variant
-                                                   :value next-int))
+                                                   :value next-bool))
                          (de-menu-bool action-name next-int))))))
 
     (gio:make-menu-item :model menu
