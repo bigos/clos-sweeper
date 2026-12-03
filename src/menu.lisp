@@ -51,14 +51,16 @@
     (register-menu-action
      app action disabled
      (lambda (act)
-       (gtk:connect act "activate"
-                    (lambda (event parameter)
-                      (declare (ignore event parameter))
-                      (let ((next-state (zerop (glib:variant-hash (gio:action-state act)))))
-                        (gio:action-change-state act
-                                                 (glib:make-boolean-variant
-                                                  :value next-state))
-                        (de-menu-bool action-name next-state))))))
+       (gtk4:connect act "activate"
+                     (lambda (event parameter)
+                       (declare (ignore event parameter))
+                       (let* ((current-bool (not (zerop (glib:variant-hash (gio:action-state act)))))
+                              (next-bool (not current-bool))
+                              (next-int (if next-bool 1 0)))
+                         (gio:action-change-state act
+                                                  (glib:make-boolean-variant
+                                                   :value next-int))
+                         (de-menu-bool action-name next-int))))))
 
     (gio:make-menu-item :model menu
                         :label label

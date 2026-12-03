@@ -28,6 +28,7 @@
       (format t "~&processing event ~S ~S ~S~%" event (first args) (rest args)))
     ;; like in Elm runtime calling the update
     (ecase event
+
       (:menu-simple (progn
                       (setf (selection *model*) (format nil "~S" args))
                       (cond
@@ -59,7 +60,7 @@
                         (process-event :resize (width *model*) (height *model*))))))
       (:motion (set-mouse *model* args))
       (:enter  (set-mouse *model* args))
-      (:leave  (set-mouse *model* args))
+      (:leave  (clear-mouse *model*))
       (:pressed (ecase (first args)
                   (1 (progn
                        (setf (button-1 *model*) T)
@@ -111,6 +112,10 @@
             ((plusp exploded-mines) "You lost!!!")
             ((and (zerop covered-mines) (zerop unrevealed-safe)) "You won!!!")
             (T (format nil "Uncover ~A mines more" covered-mines))))))
+
+(defun clear-mouse (model)
+  (setf (mouse-x model) nil
+        (mouse-y model) nil))
 
 (defun process-pressed-1 ()
   (let ((box (box-under-mouse)))
