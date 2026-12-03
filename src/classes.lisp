@@ -34,7 +34,8 @@
    (state))) ; covered-empty=nil, covered-mine, empty, flagged-mine, exploded-mine
 
 (defclass/std grid (box)
-  ((grid-size)))
+  ((grid-size)
+   (cell-index :std (make-hash-table :test #'equal))))
 
 (defun build-box (class id x y w h)
   (make-instance class
@@ -52,11 +53,22 @@
 (defun model-dimension (reader &optional (default 20))
   (or (and *model* (funcall reader *model*)) default))
 
+(defun box-row (box)
+  (second (id box)))
+
+(defun box-col (box)
+  (third (id box)))
+
+(defun cell-key (row col)
+  (cons row col))
+
+(defun box-at (grid row col)
+  (gethash (cell-key row col) (cell-index grid)))
+
 (defun sync-grid-bounds (grid)
-  (let* ((size (grid-size grid))
-         (max-idx (1- size))
-         (tl (find (list :id 0 0) (children grid) :test #'equalp :key #'id))
-         (br (find (list :id max-idx max-idx) (children grid) :test #'equalp :key #'id)))
+  (let* ((max-idx (1- (grid-size grid)))
+         (tl (box-at grid 0 0))
+         (br (box-at grid max-idx max-idx)))
     (when (and tl br)
       (setf (top-left-x grid) (top-left-x tl)
             (top-left-y grid) (top-left-y tl)
@@ -87,7 +99,8 @@
                (x (+ offset-x (* c dist)))
                (y (+ offset-y (* r dist)))
                (box (build-box 'box k x y tile-size tile-size)))
-          (add-child parent box))))
+          (add-child parent box)
+          (setf (gethash (cell-key r c) (cell-index parent)) box))))
 
     (let ((*random-state* (make-random-state T)))
       (loop for b in (subseq (alexandria:shuffle (copy-list (children parent))) 0 mines-count)
@@ -149,17 +162,18 @@
   (member (state box) '(:covered-mine :flagged-mine :exploded-mine)))
 
 (defmethod neighbours ((box box))
-  (let* ((current-row    (second (id box)))
-         (current-column (third (id box)))
-         (neighbour-rows    (loop for cr in '(-1 0 1) collect (+ current-row cr)))
-         (neighbour-columns (loop for cr in '(-1 0 1) collect (+ current-column cr))))
-    (loop for c in (children (parent box))
-          for row = (second (id c))
-          for col = (third (id c))
-          when (and (not (eq c box))
-                    (member row neighbour-rows)
-                    (member col neighbour-columns))
-            collect c)))
+  (let* ((grid (parent box))
+         (r (box-row box))
+         (c (box-col box))
+         (result '()))
+    (when grid
+      (dolist (dr '(-1 0 1))
+        (dolist (dc '(-1 0 1))
+          (unless (and (zerop dr) (zerop dc))
+            (let ((nb (box-at grid (+ r dr) (+ c dc))))
+              (when nb
+                (push nb result)))))))
+    (nreverse result)))
 
 (defun adjacent-mine-count (box)
   (count-if #'mine-p (neighbours box)))
@@ -225,10 +239,9 @@
          (offset-y 25.0d0))
     (loop for r from 0 below n do
       (loop for c from 0 below n do
-        (let* ((box (find (list :id r c)
-                          (children grid) :test #'equalp :key #'id))
-               (tx (+ offset-x (* c dist)))
-               (ty (+ offset-y (* r dist))))
+        (let ((box (box-at grid r c))
+              (tx (+ offset-x (* c dist)))
+              (ty (+ offset-y (* r dist))))
           (when box
             (setf (top-left-x box) tx
                   (top-left-y box) ty

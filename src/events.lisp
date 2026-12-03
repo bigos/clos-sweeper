@@ -93,11 +93,15 @@
 
 (defun reveal-empty-box (box)
   (when (and box (null (state box)))
-    (setf (state box) :empty)
-    (when (zerop (adjacent-mine-count box))
-      (dolist (n (neighbours box))
-        (when (null (state n))
-          (reveal-empty-box n))))))
+    (let ((stack (list box)))
+      (loop while stack do
+        (let ((current (pop stack)))
+          (when (null (state current))
+            (setf (state current) :empty)
+            (when (zerop (adjacent-mine-count current))
+              (dolist (n (neighbours current))
+                (when (null (state n))
+                  (push n stack))))))))))
 
 (defun mine-stats ()
   (let ((covered-mines 0)
