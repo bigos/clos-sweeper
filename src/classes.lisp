@@ -52,6 +52,18 @@
 (defun model-dimension (reader &optional (default 20))
   (or (and *model* (funcall reader *model*)) default))
 
+(defun sync-grid-bounds (grid)
+  (let* ((size (grid-size grid))
+         (max-idx (1- size))
+         (tl (find (list :id 0 0) (children grid) :test #'equalp :key #'id))
+         (br (find (list :id max-idx max-idx) (children grid) :test #'equalp :key #'id)))
+    (when (and tl br)
+      (setf (top-left-x grid) (top-left-x tl)
+            (top-left-y grid) (top-left-y tl)
+            (bottom-right-x grid) (bottom-right-x br)
+            (bottom-right-y grid) (bottom-right-y br)))
+    grid))
+
 (defun build-grid (&optional (size 8))
   (let* ((offset-x 50)
          (offset-y 20)
@@ -65,24 +77,22 @@
          (parent (make-instance 'grid
                                 :id :GRID
                                 :top-left-x offset-x
-                                :top-left-y offset-x
-                                :bottom-right-x (* dist grid-size)
-                                :bottom-right-y (* dist grid-size)
+                                :top-left-y offset-y
+                                :bottom-right-x (+ offset-x (* (1- grid-size) dist) tile-size)
+                                :bottom-right-y (+ offset-y (* (1- grid-size) dist) tile-size)
                                 :grid-size grid-size)))
     (loop for r from 0 below grid-size do
       (loop for c from 0 below grid-size do
         (let* ((k (list :id r c))
-               (box (build-box 'box
-                               k
-                               (+ offset-x (* r dist))
-                               (+ offset-y (* c dist))
-                               tile-size tile-size)))
+               (x (+ offset-x (* c dist)))
+               (y (+ offset-y (* r dist)))
+               (box (build-box 'box k x y tile-size tile-size)))
           (add-child parent box))))
 
-    (make-random-state T)
-    (loop for b in (subseq (alexandria:shuffle (children parent)) 0 mines-count)
-          do (setf (state b) :covered-mine))
-    parent))
+    (let ((*random-state* (make-random-state T)))
+      (loop for b in (subseq (alexandria:shuffle (copy-list (children parent))) 0 mines-count)
+            do (setf (state b) :covered-mine)))
+    (sync-grid-bounds parent)))
 
 ;;; ----------------- hash relations -------------------------------------------
 (defclass/std hrel ()
@@ -202,32 +212,27 @@
   (loop for c in (children box) do (render c)))
 
 (defmethod resize-grid ((grid grid))
-  (let* ((w (model-dimension #'width))
-         (h (model-dimension #'height))
+  (let* ((w (float (model-dimension #'width) 1.0d0))
+         (h (float (model-dimension #'height) 1.0d0))
+         (n (grid-size grid))
          (minsize (min w h))
-         (dist (* 0.90 (/ minsize (grid-size grid))))
+         (dist (* 0.90 (/ minsize n)))
          (tile-size (* 0.75 dist))
-         (vertical-center (/ w 2))
-         (offset-x (- vertical-center (* (/ (grid-size grid) 2) dist)))
-         (offset-y 25))
-    (loop for r from 0 below (grid-size grid) do
-      (loop for c from 0 below (grid-size grid) do
+         (horizontal-center (/ w 2.0d0))
+         (offset-x (- horizontal-center (* (/ n 2.0d0) dist)))
+         (offset-y 25.0d0))
+    (loop for r from 0 below n do
+      (loop for c from 0 below n do
         (let* ((box (find (list :id r c)
-                          (children grid) :test #'equalp :key 'id))
-               (tx (* 1.0 (+ offset-x (* r dist))))
-               (ty (* 1.0 (+ offset-y (* c dist)))))
-          (setf (top-left-x box) tx
-                (top-left-y box) ty
-                (bottom-right-x box) (+ tx tile-size)
-                (bottom-right-y box) (+ ty tile-size)))))
-    (let ((tl (find (list :id 0 0) (children grid) :test #'equalp :key 'id))
-          (br (find (list :id (1- (grid-size grid)) (1- (grid-size grid))) (children grid)
-                    :test #'equalp :key 'id)))
-      (setf (top-left-x grid) (top-left-x tl)
-            (top-left-y grid) (top-left-y tl)
-            (bottom-right-x grid) (bottom-right-x br)
-            (bottom-right-y grid) (bottom-right-y br)))
-    grid))
+                          (children grid) :test #'equalp :key #'id))
+               (tx (+ offset-x (* c dist)))
+               (ty (+ offset-y (* r dist))))
+          (when box
+            (setf (top-left-x box) tx
+                  (top-left-y box) ty
+                  (bottom-right-x box) (+ tx tile-size)
+                  (bottom-right-y box) (+ ty tile-size))))))
+    (sync-grid-bounds grid)))
 
 (defmethod add-child ((parent rel) (child rel))
   (setf (parent child) parent
