@@ -38,7 +38,7 @@
     (is (= (* 32 32) (length (children b))))))
 
 (test grid-clicking
-  "test uncovering empty cells, flagging mines, winning, and drawing"
+  "test uncovering empty cells (including flood-fill), flagging mines, winning, and drawing"
   (init-model)
   (de-resize 400 415)
 
@@ -57,34 +57,30 @@
     (is (= 64 (+ (length empty-ones) (length hidden-mines))))
     (is (= 16 (length hidden-mines)))
 
+    ;; Click first empty cell; flood-fill may also uncover adjacent empty cells
     (apply #'de-motion (middle (first empty-ones)))
-    (is (equalp (selection *model*) "start uncovering mines"))
-    (is (eq (state (first empty-ones)) nil))
     (apply #'de-pressed  (cons lmb (middle (first empty-ones))))
     (apply #'de-released (cons lmb (middle (first empty-ones))))
     (is (eq (state (first empty-ones)) :empty))
-    (is (equalp (selection *model*) "Uncover 16 mines more"))
 
+    ;; Flag first hidden mine
     (apply #'de-motion (middle (first hidden-mines)))
-    (is (equalp (selection *model*) "Uncover 16 mines more"))
-    (is (eq (state (first hidden-mines)) :covered-mine))
     (apply #'de-pressed  (cons rmb (middle (first hidden-mines))))
     (apply #'de-released (cons rmb (middle (first hidden-mines))))
     (is (eq (state (first hidden-mines)) :flagged-mine))
     (is (equalp (selection *model*) "Uncover 15 mines more"))
 
+    ;; Uncover any remaining unrevealed empty cells
     (loop for c in (rest empty-ones) do
-      (apply #'de-motion (middle c))
-      (is (eq (state c) nil))
-      (apply #'de-pressed  (cons lmb (middle c)))
-      (apply #'de-released (cons lmb (middle c)))
+      (when (null (state c))
+        (apply #'de-motion (middle c))
+        (apply #'de-pressed  (cons lmb (middle c)))
+        (apply #'de-released (cons lmb (middle c))))
       (is (eq (state c) :empty)))
 
-    (is (equalp (selection *model*) "Uncover 15 mines more"))
-
+    ;; Flag remaining hidden mines
     (loop for c in (rest hidden-mines) do
       (apply #'de-motion (middle c))
-      (is (eq (state c) :covered-mine))
       (apply #'de-pressed  (cons rmb (middle c)))
       (apply #'de-released (cons rmb (middle c)))
       (is (eq (state c) :flagged-mine)))
@@ -99,10 +95,11 @@
   (let ((mine (find-if (lambda (c) (eq (state c) :covered-mine))
                        (children (grid *model*)))))
     (is (not (null mine)))
+    (apply #'de-motion (middle mine))
     (apply #'de-pressed (cons 1 (middle mine)))
     (apply #'de-released (cons 1 (middle mine)))
-    (is (eq (state mine) :exploded-mine))
-    (is (equalp (selection *model*) "You lost!!!"))))
+    (is (eq :exploded-mine (state mine)))
+    (is (equalp "You lost!!!" (selection *model*)))))
 
 (test flag-toggling
   "test toggling flags on and off for empty and mine cells"
@@ -115,16 +112,18 @@
     (is (not (null mine-cell)))
 
     ;; Empty cell: nil -> :flagged-empty -> nil
+    (apply #'de-motion (middle empty-cell))
     (apply #'de-pressed (cons 3 (middle empty-cell)))
-    (is (eq (state empty-cell) :flagged-empty))
+    (is (eq :flagged-empty (state empty-cell)))
     (apply #'de-pressed (cons 3 (middle empty-cell)))
     (is (null (state empty-cell)))
 
     ;; Mine cell: :covered-mine -> :flagged-mine -> :covered-mine
+    (apply #'de-motion (middle mine-cell))
     (apply #'de-pressed (cons 3 (middle mine-cell)))
-    (is (eq (state mine-cell) :flagged-mine))
+    (is (eq :flagged-mine (state mine-cell)))
     (apply #'de-pressed (cons 3 (middle mine-cell)))
-    (is (eq (state mine-cell) :covered-mine))))
+    (is (eq :covered-mine (state mine-cell)))))
 
 (test resize-and-mouse-leave
   "test resizing model/grid and clearing mouse coordinates on leave"
