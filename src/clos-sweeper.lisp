@@ -54,5 +54,5 @@
                                ("libgirepository-1.0-1.dll" "girrepository")
                                ("libgobject-2.0-0.dll"   "gobject")))
                   (examine-library (mingw64-library-path (first lib)) (second lib))))
-              (warn "directory not found ~A" (uiop/native-namestring *mingw64-bin*))))
+              (warn "directory not found ~A" (uiop:native-namestring *mingw64-bin*))))
         (warn "MSYS2 bin path not found in the PATH environmental variable"))))
