@@ -170,3 +170,38 @@
   (de-menu-radio "new-game-size" "SMALL")
   (is (= 8 (grid-size (grid *model*))))
   (is (= (* 8 8) (length (children (grid *model*))))))
+
+(test remaining-mines
+  "test remaining mine counter across flagging, unflagging, over-flagging, and grid sizes"
+  (init-model 400 420 8)
+  (is (= 16 (remaining-mine-count)))
+
+  (let ((empty-cell (find-if (lambda (c) (null (state c)))
+                             (children (grid *model*))))
+        (mine-cell  (find-if (lambda (c) (eq (state c) :covered-mine))
+                             (children (grid *model*)))))
+    (apply #'de-motion (middle empty-cell))
+    (apply #'de-pressed (cons 3 (middle empty-cell)))
+    (is (= 15 (remaining-mine-count)))
+
+    (apply #'de-motion (middle mine-cell))
+    (apply #'de-pressed (cons 3 (middle mine-cell)))
+    (is (= 14 (remaining-mine-count)))
+
+    ;; Unflag empty cell -> back to 15
+    (apply #'de-motion (middle empty-cell))
+    (apply #'de-pressed (cons 3 (middle empty-cell)))
+    (is (= 15 (remaining-mine-count))))
+
+  ;; Over-flagging 17 cells on an 8x8 board drops counter to -1
+  (loop for cell in (subseq (children (grid *model*)) 0 17) do
+    (unless (flagged-cell-p cell)
+      (apply #'de-motion (middle cell))
+      (apply #'de-pressed (cons 3 (middle cell)))))
+  (is (= -1 (remaining-mine-count)))
+
+  (de-menu-radio "new-game-size" "MEDIUM")
+  (is (= 64 (remaining-mine-count)))
+
+  (de-menu-radio "new-game-size" "LARGE")
+  (is (= 256 (remaining-mine-count))))
