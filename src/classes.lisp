@@ -78,7 +78,7 @@
 
 (defun build-grid (&optional (size 8))
   (let* ((offset-x 50)
-         (offset-y 20)
+         (offset-y 44)
          (grid-size (if (member size '(8 16 32))
                         size
                         (error "Unexpected size ~S" size)))
