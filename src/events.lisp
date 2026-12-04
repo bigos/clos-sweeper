@@ -24,9 +24,6 @@
         (incf motion-count)
         (setf motion-count 0))
 
-    (unless (member event '(:motion :timeout))
-      ;; (format t "~&processing event ~S ~S ~S~%" event (first args) (rest args))
-      )
     ;; like in Elm runtime calling the update
     (ecase event
 
