@@ -16,25 +16,14 @@
 ;; this is a MOP method, probably use CLOSER-MOP for a portable version
 
 (defmethod (setf sb-mop:slot-value-using-class) :before (new-value (class checked-class) object slot)
-  (if (eq 'T (sb-mop:slot-definition-type slot))
-      (when NIL
-        (warn "skipping asserting ~S slot ~S"
-              class
-              (sb-mop:slot-definition-name slot)))
-      (progn
-        (when NIL
-          (warn "asserting ~S slot ~S with type ~S"
-                class
-                (sb-mop:slot-definition-name slot)
-                (sb-mop:slot-definition-type slot)))
-
-        (assert (typep new-value (sb-mop:slot-definition-type slot))
-                ()
-                "new value ~s is not of type ~a in object ~a slot ~a"
-                new-value
-                (sb-mop:slot-definition-type slot)
-                object
-                (sb-mop:slot-definition-name slot)))))
+  (unless (eq 'T (sb-mop:slot-definition-type slot))
+    (assert (typep new-value (sb-mop:slot-definition-type slot))
+            ()
+            "new value ~s is not of type ~a in object ~a slot ~a"
+            new-value
+            (sb-mop:slot-definition-type slot)
+            object
+            (sb-mop:slot-definition-name slot))))
 
 (defun set-all-unbound-slots (instance &optional (value nil))
   (let ((class (class-of instance)))
