@@ -1,3 +1,5 @@
+(in-package #:clos-sweeper)
+
 (defun total-mine-count (grid)
   (let ((n (grid-size grid)))
     (floor (/ (* n n) 4))))
