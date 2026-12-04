@@ -57,11 +57,10 @@
     (multiple-value-bind (xp yp width height)
         (cairo:text-extents bottom-text)
       (declare (ignore xp yp))
-      (draw-mono-text bottom-text
-                     (- w (* 1.01 width))
-                     (- h (* 0.3 height))
-                     20
-                     :rgb fg-rgb))
+      (apply #'cairo:set-source-rgb fg-rgb)
+      (cairo:move-to (- w (* 1.01 width))
+                     (- h (* 0.3 height)))
+      (cairo:show-text bottom-text))
 
     ;; circle at mouse coordinates
     (when (and (null *canvas*)
