@@ -47,6 +47,10 @@
    #:de-resize
    #:de-timeout
    #:process-event
+   ;; mine stats / helpers
+   #:remaining-mine-count
+   #:total-mine-count
+   #:flagged-cell-p
    ;; test helpers
    #:middle
    #:neighbours
