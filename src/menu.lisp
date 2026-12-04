@@ -33,8 +33,6 @@
 (defun prepare-item-radio (app menu label action-name string)
   (declare (ignore app))
 
-  (format t "preparing radio item ~S~%" (list label action-name string))
-
   (let ((detailed (app-action-name action-name))
         (item (gio:make-menu-item :model menu
                                   :label label

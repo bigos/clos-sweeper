@@ -31,7 +31,6 @@
 (defun mingw64-library-path (filename)
   (merge-pathnames filename *mingw64-bin*))
 
-;;; that is useless because the system fails before the checks are made when we do not have the mingw64/bin in the PATH
 (defun examine-windows-system ()
   (format t "~&~%~%running launcher on ~A~%" (uiop/os:detect-os))
 
@@ -44,7 +43,7 @@
     (if (or (search "mingw64/bin"  path-env :test #'equalp)
             (search "mingw64\\bin" path-env :test #'equalp))
         (progn
-          (format t "MSYS2 bin is found in environmet variable PATH~%")
+          (format t "MSYS2 bin is found in environment variable PATH~%")
           (if (uiop/filesystem:directory-exists-p *mingw64-bin*)
               (progn
                 (format t "MSYS2 bin folder check OK~%~%")

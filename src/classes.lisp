@@ -191,7 +191,6 @@
          (:exploded-mine "orangered"))))
   (fill-and-stroke-box box)
 
-  ;; TODO add numbers 1-8 for neighbouring mines on empty boxes
   (let ((cnt (format nil "~A" (adjacent-mine-count box))))
     (when (and (eq (state box) :empty)
                (not (string= cnt "0")))
