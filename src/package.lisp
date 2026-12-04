@@ -1,8 +1,15 @@
 ;;;; package.lisp
 
+(defpackage #:gui-color
+  (:use #:cl #:cffi #:cairo)
+  (:export
+   #:rgba-for-color
+   #:set-rgba))
+
 (defpackage #:clos-sweeper
   (:use #:cl)
   (:import-from :defclass-std :defclass/std)
+  (:import-from :gui-color :set-rgba)
   (:export
    ;; public entry point
    #:main
@@ -48,9 +55,3 @@
    #:*model*
    #:*canvas*
    #:*app*))
-
-(defpackage #:gui-color
-  (:use #:cl #:cffi #:cairo)
-  (:export
-   #:rgba-for-color
-   #:set-rgba))
