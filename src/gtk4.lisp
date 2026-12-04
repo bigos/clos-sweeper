@@ -137,6 +137,4 @@
 
                     (window-events window)
 
-                    (format t "actions defined for app ~A~%"  (gio:action-group-list-actions app))
-
                     (gtk4:window-present window)))))

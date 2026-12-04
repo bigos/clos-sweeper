@@ -23,7 +23,7 @@
           (list valid-color red green blue alpha))))))
 
 (defun rgba-for-color (color)
-  ;; TODO color must be a string
+  (assert (typep color 'string))
   (multiple-value-bind (cached presentp)
       (gethash color *rgba-cache*)
     (if presentp
