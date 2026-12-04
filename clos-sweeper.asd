@@ -21,6 +21,7 @@
   :components ((:file "package")
                (:file "globals")
                (:file "type-checking")
+               (:file "helpers")
                (:file "classes")
                (:file "events")
                (:file "gui-color")

@@ -40,6 +40,7 @@
 ;;; ============================ view ==========================================
 (defun draw-objects (w h)               ; view
   (let* ((status-text (format nil "~A" (selection *model*)))
+         (mines-text (format nil "mines left: ~D" (remaining-mine-count)))
          (bottom-text (format nil "mouse: ~Sx~S, canvas: ~Ax~A"
                               (mouse-x *model*) (mouse-y *model*) w h))
          (fg-rgb (if (dark-mode *model*) '(1 1 1) '(0 0 0))))
@@ -51,6 +52,7 @@
     (render (grid *model*))
 
     (draw-mono-text status-text 6 15 20 :rgb fg-rgb)
+    (draw-mono-text mines-text 6 38 20 :rgb fg-rgb)
 
     (cairo:select-font-face "Ubuntu Mono" :normal :bold)
     (cairo:set-font-size 20)
