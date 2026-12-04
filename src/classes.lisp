@@ -78,7 +78,7 @@
 
 (defun build-grid (&optional (size 8))
   (let* ((offset-x 50)
-         (offset-y 44)
+         (offset-y 54)
          (grid-size (if (member size '(8 16 32))
                         size
                         (error "Unexpected size ~S" size)))
@@ -230,12 +230,14 @@
   (let* ((w (float (model-dimension #'width) 1.0d0))
          (h (float (model-dimension #'height) 1.0d0))
          (n (grid-size grid))
-         (minsize (min w h))
+         (offset-y 54.0d0)
+         (bottom-margin 28.0d0)
+         (avail-h (max 1.0d0 (- h (/  offset-y 2) bottom-margin)))
+         (minsize (min w avail-h))
          (dist (* 0.90 (/ minsize n)))
          (tile-size (* 0.75 dist))
          (horizontal-center (/ w 2.0d0))
-         (offset-x (- horizontal-center (* (/ n 2.0d0) dist)))
-         (offset-y 25.0d0))
+         (offset-x (- horizontal-center (* (/ n 2.0d0) dist))))
     (loop for r from 0 below n do
       (loop for c from 0 below n do
         (let ((box (box-at grid r c))
