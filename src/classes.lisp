@@ -232,7 +232,7 @@
          (n (grid-size grid))
          (offset-y 54.0d0)
          (bottom-margin 28.0d0)
-         (avail-h (max 1.0d0 (- h (/  offset-y 2) bottom-margin)))
+         (avail-h (max 1.0d0 (- h offset-y bottom-margin)))
          (minsize (min w avail-h))
          (dist (* 0.90 (/ minsize n)))
          (tile-size (* 0.75 dist))
