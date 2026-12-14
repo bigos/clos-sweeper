@@ -158,7 +158,32 @@
   (cairo:stroke-preserve)
   (cairo:fill-path))
 
+(defun covered-empty-p (box)
+  "True when BOX is an unrevealed cell without a mine."
+  (null (state box)))
+
+(defun covered-mine-p (box)
+  "True when BOX contains an unrevealed, unflagged mine."
+  (eq :covered-mine (state box)))
+
+(defun uncovered-p (box)
+  "True when BOX has already been revealed as empty/safe."
+  (eq :empty (state box)))
+
+(defun exploded-p (box)
+  "True when BOX contains a detonated mine."
+  (eq :exploded-mine (state box)))
+
+(defun flagged-mine-p (box)
+  "True when BOX is flagged and actually contains a mine."
+  (eq :flagged-mine (state box)))
+
+(defun flagged-empty-p (box)
+  "True when BOX is flagged but does not contain a mine."
+  (eq :flagged-empty (state box)))
+
 (defun mine-p (box)
+  "True when BOX contains a mine in any state."
   (member (state box) '(:covered-mine :flagged-mine :exploded-mine)))
 
 (defmethod neighbours ((box box))

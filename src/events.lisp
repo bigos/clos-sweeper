@@ -16,6 +16,48 @@
 (defun de-resize      (width height)          (process-event :resize width height))
 (defun de-timeout     ()                      (process-event :timeout))
 
+;;; ======================= state transitions & stats ============================
+
+(defun mark-exploded (box)
+  (setf (state box) :exploded-mine))
+
+(defun toggle-box-flag (box)
+  "Toggle flag state on BOX while preserving whether a mine is underneath."
+  (setf (state box)
+        (cond
+          ((covered-empty-p box) :flagged-empty)
+          ((covered-mine-p box)  :flagged-mine)
+          ((flagged-empty-p box) nil)
+          ((flagged-mine-p box)  :covered-mine)
+          (t                     (state box)))))
+
+(defun reveal-empty-box (box)
+  (when (and box (covered-empty-p box))
+    (let ((stack (list box)))
+      (loop while stack do
+        (let ((current (pop stack)))
+          (when (covered-empty-p current)
+            (setf (state current) :empty)
+            (when (zerop (adjacent-mine-count current))
+              (dolist (n (neighbours current))
+                (when (covered-empty-p n)
+                  (push n stack))))))))))
+
+(defun uncover-box (box)
+  (when box
+    (cond
+      ((covered-empty-p box) (reveal-empty-box box))
+      ((covered-mine-p box)  (mark-exploded box)))))
+
+(defun mine-stats ()
+  (multiple-value-bind (covered-mines exploded-mines unrevealed-safe)
+      (summarize-grid-states)
+    (setf (selection *model*)
+          (cond
+            ((plusp exploded-mines) "You lost!!!")
+            ((and (zerop covered-mines) (zerop unrevealed-safe)) "You won!!!")
+            (t (format nil "Uncover ~A mines more" covered-mines))))))
+
 ;;; ======================= update and view ====================================
 
 (let ((motion-count 0))
@@ -88,33 +130,6 @@
 (defun box-under-mouse ()
   (find-if #'mouse-over-p (children (grid *model*))))
 
-(defun reveal-empty-box (box)
-  (when (and box (null (state box)))
-    (let ((stack (list box)))
-      (loop while stack do
-        (let ((current (pop stack)))
-          (when (null (state current))
-            (setf (state current) :empty)
-            (when (zerop (adjacent-mine-count current))
-              (dolist (n (neighbours current))
-                (when (null (state n))
-                  (push n stack))))))))))
-
-(defun mine-stats ()
-  (let ((covered-mines 0)
-        (exploded-mines 0)
-        (unrevealed-safe 0))
-    (loop for c in (children (grid *model*)) do
-      (case (state c)
-        (:covered-mine  (incf covered-mines))
-        (:exploded-mine (incf exploded-mines))
-        ((nil :flagged-empty) (incf unrevealed-safe))))
-    (setf (selection *model*)
-          (cond
-            ((plusp exploded-mines) "You lost!!!")
-            ((and (zerop covered-mines) (zerop unrevealed-safe)) "You won!!!")
-            (T (format nil "Uncover ~A mines more" covered-mines))))))
-
 (defun clear-mouse (model)
   (setf (mouse-x model) nil
         (mouse-y model) nil))
@@ -122,21 +137,11 @@
 (defun process-pressed-1 ()
   (let ((box (box-under-mouse)))
     (when box
-      (cond ((null (state box))
-             (reveal-empty-box box))
-            ((eq :covered-mine (state box))
-             (setf (state box) :exploded-mine)))))
+      (uncover-box box)))
   (mine-stats))
 
 (defun process-pressed-3 ()
   (let ((box (box-under-mouse)))
     (when box
-      (cond ((null (state box))
-             (setf (state box) :flagged-empty))
-            ((eq :covered-mine (state box))
-             (setf (state box) :flagged-mine))
-            ((eq :flagged-empty (state box))
-             (setf (state box) nil))
-            ((eq :flagged-mine (state box))
-             (setf (state box) :covered-mine)))))
+      (toggle-box-flag box)))
   (mine-stats))
