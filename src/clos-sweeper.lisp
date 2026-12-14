@@ -51,7 +51,7 @@
                                ("libcairo-2.dll"       "cairo")
                                ("libglib-2.0-0.dll"      "glib")
                                ("libgio-2.0-0.dll"       "gio")
-                               ("libgirepository-1.0-1.dll" "girrepository")
+                               ("libgirepository-1.0-1.dll" "girepository")
                                ("libgobject-2.0-0.dll"   "gobject")))
                   (examine-library (mingw64-library-path (first lib)) (second lib))))
               (warn "directory not found ~A" (uiop:native-namestring *mingw64-bin*))))
